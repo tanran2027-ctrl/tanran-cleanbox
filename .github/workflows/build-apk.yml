@@ -1,0 +1,108 @@
+name: Build Player APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build leanback lite TV APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-37.0 build-tools;37.0.0
+
+      - name: Write local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Expose python3.10 for Chaquopy (full only; lite 不使用)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Restore fixed keystore
+        env:
+          KS_B64: ${{ secrets.TANRAN_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::缺少 TANRAN_KEYSTORE_B64，无法固定签名"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/keys/tanran.jks"
+          keytool -list -keystore "$RUNNER_TEMP/keys/tanran.jks" \
+            -storepass "${{ secrets.TANRAN_KEYSTORE_PASS }}" | head -4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build leanback lite arm64 debug APK
+        env:
+          TANRAN_KEYSTORE_PATH: ${{ runner.temp }}/keys/tanran.jks
+          TANRAN_KEYSTORE_PASS: ${{ secrets.TANRAN_KEYSTORE_PASS }}
+          TANRAN_KEY_ALIAS: ${{ secrets.TANRAN_KEY_ALIAS }}
+          TANRAN_KEY_PASS: ${{ secrets.TANRAN_KEY_PASS }}
+        run: ./gradlew :app:assembleLeanbackLiteArm64_v8aDebug --no-daemon --stacktrace
+
+      - name: List produced APKs
+        run: find app/build/outputs -name "*.apk" -ls
+
+      - name: Prepare release assets and manifest
+        run: |
+          mkdir -p release
+          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          echo "APK=$APK"
+          cp "$APK" release/leanback-lite-arm64_v8a.apk
+          VERSION_NAME=$(grep -E 'versionName' app/build.gradle | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -E 'versionCode' app/build.gradle | head -1 | sed -E 's/[^0-9]//g')
+          SIZE=$(stat -c%s release/leanback-lite-arm64_v8a.apk)
+          SHA=$(sha256sum release/leanback-lite-arm64_v8a.apk | awk '{print $1}')
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          cat > release/leanback-lite-arm64_v8a.json <<EOF
+          {
+            "name": "坦然影视仓",
+            "versionName": "$VERSION_NAME",
+            "code": $VERSION_CODE,
+            "desc": "最新版本",
+            "apk": "leanback-lite-arm64_v8a.apk",
+            "size": $SIZE,
+            "sha256": "$SHA",
+            "cnb": false
+          }
+          EOF
+          echo "=== manifest ==="; cat release/leanback-lite-arm64_v8a.json
+          ls -la release/
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: 坦然影视仓 v${{ env.VERSION_NAME }}
+          files: |
+            release/leanback-lite-arm64_v8a.apk
+            release/leanback-lite-arm64_v8a.json
+
+      - name: Upload TV APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViddaPlayer-TV-lite-arm64
+          path: release/leanback-lite-arm64_v8a.apk
