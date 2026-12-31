@@ -276,6 +276,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void setTitle() {
+        mBinding.version.setText("v" + com.fongmi.android.tv.BuildConfig.VERSION_NAME);
         List<String> items = Arrays.asList(getString(R.string.app_name), getHome().getName(), getConfig().getName());
         Optional<String> optional = items.stream().filter(s -> !TextUtils.isEmpty(s)).findFirst();
         optional.ifPresent(s -> mBinding.title.setText(s));
@@ -423,7 +424,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         binding.icon.setImageResource(iconRes);
         Func item = Func.create(textRes);
         android.view.View view = binding.getRoot();
-        view.setNextFocusDownId(R.id.recycler);
+        view.setNextFocusDownId(mBinding.typeRecycler.getVisibility() == View.VISIBLE ? R.id.typeRecycler : R.id.recycler);
         view.setOnClickListener(v -> onItemClick(item));
         view.setOnLongClickListener(v -> onLongClick(item));
     }
