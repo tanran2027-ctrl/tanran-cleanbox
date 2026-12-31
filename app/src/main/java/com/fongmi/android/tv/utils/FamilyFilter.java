@@ -29,6 +29,9 @@ public class FamilyFilter {
             "哔哩配置"
     );
 
+    // 首页分类只留这几个主分类，其余细分（动作/悬疑/韩综/台综…）不展示
+    private static final List<String> PREFERRED_TYPES = List.of("电影", "电视剧", "综艺", "动漫", "短剧", "纪录片");
+
     private static final List<String> BLOCKED_ITEM_NAMES = List.of(
             "夸克网盘配置",
             "UC网盘配置",
@@ -64,6 +67,11 @@ public class FamilyFilter {
             if (!words.isEmpty() && match(type.getTypeName(), words)) continue;
             types.add(type);
         }
+        List<Class> main = new ArrayList<>();
+        for (Class type : types) {
+            if (PREFERRED_TYPES.contains(normalize(type.getTypeName()))) main.add(type);
+        }
+        if (!main.isEmpty()) types = main;
         result.setTypes(types);
 
         List<Vod> vods = new ArrayList<>();

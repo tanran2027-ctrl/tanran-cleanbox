@@ -288,15 +288,17 @@ public class Setting {
     }
 
     public static boolean isFamilyFilter() {
-        return Prefers.getBoolean("family_filter_enabled");
+        return Prefers.getBoolean("family_filter_enabled", true);
     }
 
     public static void putFamilyFilter(boolean enabled) {
         Prefers.put("family_filter_enabled", enabled);
     }
 
+    public static final String DEFAULT_FAMILY_FILTER_KEYWORDS = "伦理\n情色\n色情\n三级\n三级片\n成人\n福利\n写真\n偷拍\n女优\n人妻\n乱伦\n做爱\n性爱\n援交\n约炮\n迷奸\n强奸\n裸聊\n艳照\n走光\n禁片\n里番\n深夜剧场\n特殊服务\n赌博\n博彩\n赌场\n六合彩\n真人荷官\n棋牌";
+
     public static String getFamilyFilterKeywords() {
-        return Prefers.getString("family_filter_keywords", "情色\n三级片");
+        return Prefers.getString("family_filter_keywords", DEFAULT_FAMILY_FILTER_KEYWORDS);
     }
 
     public static void putFamilyFilterKeywords(String keywords) {

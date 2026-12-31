@@ -41,6 +41,7 @@ import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Style;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.ActivityHomeBinding;
+import com.fongmi.android.tv.databinding.ItemToolbarFuncBinding;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.db.BackupManager;
 import com.fongmi.android.tv.event.CastEvent;
@@ -95,7 +96,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private ActivityHomeBinding mBinding;
     private ArrayObjectAdapter mHistoryAdapter;
-    private ArrayObjectAdapter mFuncAdapter;
     private ArrayObjectAdapter mAdapter;
     private HistoryPresenter mPresenter;
     private SiteViewModel mViewModel;
@@ -271,7 +271,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        mAdapter.add(new ListRow(mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this))));
         mAdapter.add(R.string.home_history);
         mAdapter.add(R.string.home_recommend);
     }
@@ -411,13 +410,20 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void setFunc() {
-        List<Func> items = new ArrayList<>();
-        if (LiveConfig.hasUrl()) items.add(Func.create(R.string.home_live));
-        items.add(Func.create(R.string.home_search));
-        items.add(Func.create(R.string.home_keep));
-        items.add(Func.create(R.string.home_push));
-        items.add(Func.create(R.string.home_setting));
-        mFuncAdapter.setItems(items, new BaseDiffCallback<Func>());
+        bindToolbarFunc(mBinding.btnSearch, R.string.home_search, R.drawable.ic_home_search);
+        bindToolbarFunc(mBinding.btnKeep, R.string.home_keep, R.drawable.ic_home_keep);
+        bindToolbarFunc(mBinding.btnPush, R.string.home_push, R.drawable.ic_home_push);
+        bindToolbarFunc(mBinding.btnSetting, R.string.home_setting, R.drawable.ic_home_setting);
+    }
+
+    private void bindToolbarFunc(ItemToolbarFuncBinding binding, int textRes, int iconRes) {
+        binding.text.setText(textRes);
+        binding.icon.setImageResource(iconRes);
+        Func item = Func.create(textRes);
+        android.view.View view = binding.getRoot();
+        view.setNextFocusDownId(R.id.typeRecycler);
+        view.setOnClickListener(v -> onItemClick(item));
+        view.setOnLongClickListener(v -> onLongClick(item));
     }
 
     private void getHistory() {
