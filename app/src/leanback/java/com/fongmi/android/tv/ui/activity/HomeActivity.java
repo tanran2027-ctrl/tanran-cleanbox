@@ -188,7 +188,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void updateToolbarVisibility(boolean visible) {
-        mBinding.toolbar.setVisibility(visible && webToolbarVisible ? View.VISIBLE : View.GONE);
+        // 顶部工具条（含搜索/收藏/推送/设置）常驻，下滑列表也不收起
+        mBinding.toolbar.setVisibility(webToolbarVisible ? View.VISIBLE : View.GONE);
     }
 
     private boolean isTopRow(int position) {
