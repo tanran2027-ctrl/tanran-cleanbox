@@ -96,6 +96,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private ActivityHomeBinding mBinding;
     private ArrayObjectAdapter mHistoryAdapter;
+    private boolean historyRowAdded;
     private ArrayObjectAdapter mAdapter;
     private HistoryPresenter mPresenter;
     private SiteViewModel mViewModel;
@@ -227,7 +228,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16, FocusHighlight.ZOOM_FACTOR_SMALL, HorizontalGridView.FOCUS_SCROLL_ALIGNED), HistoryPresenter.class);
         mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
         mBinding.recycler.setVerticalSpacing(ResUtil.dp2px(16));
-        mBinding.typeRecycler.setHorizontalSpacing(ResUtil.dp2px(16));
+        mBinding.typeRecycler.setHorizontalSpacing(ResUtil.dp2px(8));
         mBinding.typeRecycler.setRowHeight(android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         mBinding.typeRecycler.setAdapter(mTypeAdapter = new TypeAdapter(this));
     }
@@ -272,8 +273,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        mAdapter.add(R.string.home_history);
-        mAdapter.add(R.string.home_recommend);
     }
 
     private void setTitle() {
@@ -401,8 +400,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void addGrid(List<Vod> items, Style style) {
         List<ListRow> rows = new ArrayList<>();
-        VodPresenter presenter = new VodPresenter(this, style);
-        for (List<Vod> part : Lists.partition(items, Product.getColumn(style))) {
+        int column = style.isOval() ? Product.getColumn(style) : Math.max(Product.getColumn(style), 6);
+        int space = ResUtil.dp2px(48) + ResUtil.dp2px(16 * (column - 1));
+        VodPresenter presenter = new VodPresenter(this, style, Product.getSpec(space, column, style));
+        for (List<Vod> part : Lists.partition(items, column)) {
             ArrayObjectAdapter adapter = new ArrayObjectAdapter(presenter);
             adapter.addAll(0, part);
             rows.add(new ListRow(adapter));
@@ -433,12 +434,15 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void getHistory(boolean renew) {
         List<History> items = History.get();
-        int historyIndex = getHistoryIndex();
-        int recommendIndex = getRecommendIndex();
-        boolean exist = recommendIndex - historyIndex == 2;
         if (renew) mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        if ((items.isEmpty() && exist) || (renew && exist)) mAdapter.removeItems(historyIndex, 1);
-        if ((!items.isEmpty() && !exist) || (renew && exist)) mAdapter.add(historyIndex, new ListRow(mHistoryAdapter));
+        if (historyRowAdded) {
+            mAdapter.removeItems(0, 1);
+            historyRowAdded = false;
+        }
+        if (!items.isEmpty()) {
+            mAdapter.add(0, new ListRow(mHistoryAdapter));
+            historyRowAdded = true;
+        }
         mHistoryAdapter.setItems(items, new BaseDiffCallback<History>());
     }
 
@@ -448,18 +452,19 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void clearHistory() {
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        mAdapter.removeItems(0, 1);
+        historyRowAdded = false;
         History.delete(VodConfig.getCid());
         mPresenter.setDelete(false);
         mHistoryAdapter.clear();
     }
 
     private int getHistoryIndex() {
-        return mAdapter.indexOf(R.string.home_history) + 1;
+        return 0;
     }
 
     private int getRecommendIndex() {
-        return mAdapter.indexOf(R.string.home_recommend) + 1;
+        return historyRowAdded ? 1 : 0;
     }
 
     private void setLogo() {
@@ -591,7 +596,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     public void onItemDelete(History item) {
         mHistoryAdapter.remove(item.delete());
         if (mHistoryAdapter.size() > 0) return;
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        mAdapter.removeItems(0, 1);
+        historyRowAdded = false;
         mPresenter.setDelete(false);
     }
 

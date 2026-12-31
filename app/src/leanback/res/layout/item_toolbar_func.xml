@@ -11,9 +11,9 @@
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/icon"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
-        android:layout_marginEnd="6dp"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginEnd="4dp"
         android:focusable="false"
         tools:src="@drawable/ic_home_search" />
 
@@ -24,7 +24,7 @@
         android:focusable="false"
         android:singleLine="true"
         android:textColor="@color/text"
-        android:textSize="15sp"
+        android:textSize="13sp"
         tools:text="搜索" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
