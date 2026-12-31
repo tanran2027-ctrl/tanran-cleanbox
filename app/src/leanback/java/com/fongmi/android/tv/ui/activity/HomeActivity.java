@@ -422,7 +422,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         binding.icon.setImageResource(iconRes);
         Func item = Func.create(textRes);
         android.view.View view = binding.getRoot();
-        view.setNextFocusDownId(R.id.typeRecycler);
+        view.setNextFocusDownId(R.id.recycler);
         view.setOnClickListener(v -> onItemClick(item));
         view.setOnLongClickListener(v -> onLongClick(item));
     }
@@ -658,7 +658,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             if (mWeb.dispatchKeyEvent(event)) return true;
             return super.dispatchKeyEvent(event);
         }
-        if (KeyUtil.isActionDown(event) & KeyUtil.isUpKey(event) && mBinding.typeRecycler.hasFocus()) return requestTitleFocus();
         if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && mBinding.typeRecycler.hasFocus()) return requestContentFocus();
         if (KeyUtil.isActionDown(event) & KeyUtil.isUpKey(event) && mBinding.recycler.hasFocus() && mBinding.typeRecycler.getVisibility() == View.VISIBLE) updateToolbarVisibility(true);
         if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.title) return requestHomeFocus();
