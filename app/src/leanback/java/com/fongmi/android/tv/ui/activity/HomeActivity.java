@@ -435,14 +435,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private void getHistory(boolean renew) {
         List<History> items = History.get();
         if (renew) mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        if (historyRowAdded) {
-            mAdapter.removeItems(0, 1);
-            historyRowAdded = false;
-        }
-        if (!items.isEmpty()) {
-            mAdapter.add(0, new ListRow(mHistoryAdapter));
-            historyRowAdded = true;
-        }
+        // 首页不再显示“最近观看”大卡行：只留纯海报墙，一屏看满两排
         mHistoryAdapter.setItems(items, new BaseDiffCallback<History>());
     }
 
